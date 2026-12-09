@@ -14,15 +14,20 @@ $ErrorActionPreference = "Stop"
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-    Write-Host "GitHub CLI (gh) not found. Install it with: winget install GitHub.cli" -ForegroundColor Yellow
-    Write-Host "Then sign in once with: gh auth login" -ForegroundColor Yellow
-    exit 1
+    if (Test-Path "C:\Program Files\GitHub CLI\gh.exe") {
+        $env:Path = "C:\Program Files\GitHub CLI;$env:Path"
+    } else {
+        Write-Host "GitHub CLI (gh) not found. Install it with: winget install GitHub.cli" -ForegroundColor Yellow
+        Write-Host "Then sign in once with: gh auth login" -ForegroundColor Yellow
+        exit 1
+    }
 }
 
 $exePath = ".\dist\TakeoutPhotosOrganizer.exe"
 $pdfPath = ".\docs\USER_MANUAL.pdf"
 $distPdfPath = ".\dist\TakeoutPhotosOrganizer_Manual.pdf"
 $screenshotPath = ".\docs\app_screenshot_raw.png"
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 if (-not (Test-Path $exePath)) {
     Write-Host "Building TakeoutPhotosOrganizer.exe first..." -ForegroundColor Cyan
@@ -37,20 +42,30 @@ Copy-Item -Force $pdfPath $distPdfPath
 function Push-BinaryToMain {
     param([string]$LocalFile, [string]$RepoPath, [string]$Message)
     $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path $LocalFile)))
-    $sha = $null
-    try {
-        $sha = (gh api "repos/$Repo/contents/$RepoPath" --jq ".sha" 2>$null)
-    } catch {}
+
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $shaRaw = gh api "repos/$Repo/contents/$RepoPath" --jq ".sha" 2>$null
+    $shaOk = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevEap
+
     $payload = @{
         message = $Message
         content = $b64
         branch  = "main"
     }
-    if ($sha) { $payload.sha = $sha.Trim() }
+    if ($shaOk -and $shaRaw) {
+        $payload.sha = ($shaRaw | Out-String).Trim()
+    }
+
     $jsonFile = [IO.Path]::GetTempFileName()
     try {
-        ($payload | ConvertTo-Json -Compress) | Set-Content -Path $jsonFile -Encoding UTF8
+        $jsonText = $payload | ConvertTo-Json -Compress
+        [IO.File]::WriteAllText($jsonFile, $jsonText, $utf8NoBom)
         gh api --method PUT "repos/$Repo/contents/$RepoPath" --input $jsonFile | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to upload $RepoPath (exit code $LASTEXITCODE)"
+        }
         Write-Host "Uploaded $RepoPath to main" -ForegroundColor Green
     } finally {
         Remove-Item -Force -ErrorAction SilentlyContinue $jsonFile
@@ -71,7 +86,7 @@ One-click portable Windows release — no Python, Perl, or ExifTool installation
 
 ### Downloads
 - **``TakeoutPhotosOrganizer.exe``** — Standalone 64-bit Windows desktop app with ExifTool 13.66 bundled inside.
-- **``TakeoutPhotosOrganizer_Manual.pdf``** — Print-ready 1-page visual Quick-Start Manual with annotated screenshot and callouts (`A`–`H`).
+- **``TakeoutPhotosOrganizer_Manual.pdf``** — Print-ready 1-page visual Quick-Start Manual with annotated screenshot and callouts (``A``–``H``).
 
 ### Highlights
 - Read-only source protection (original Takeout files are never modified or deleted).
@@ -83,9 +98,15 @@ One-click portable Windows release — no Python, Perl, or ExifTool installation
 
 $notesFile = [IO.Path]::GetTempFileName()
 try {
-    Set-Content -Path $notesFile -Value $notes -Encoding UTF8
+    [IO.File]::WriteAllText($notesFile, $notes, $utf8NoBom)
+
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     $null = gh release view $Tag --repo $Repo 2>$null
-    if ($LASTEXITCODE -eq 0) {
+    $releaseExists = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevEap
+
+    if ($releaseExists) {
         gh release upload $Tag $exePath $distPdfPath --repo $Repo --clobber
     } else {
         gh release create $Tag $exePath $distPdfPath `
@@ -93,6 +114,9 @@ try {
             --title "Google Photos Takeout Organizer $Tag" `
             --notes-file $notesFile `
             --latest
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "gh release command failed with exit code $LASTEXITCODE"
     }
     Write-Host "`nPublished release $Tag -> https://github.com/$Repo/releases/tag/$Tag" -ForegroundColor Green
 } finally {
