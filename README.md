@@ -5,7 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-059669?style=flat-square)](LICENSE)
 [![Download Release](https://img.shields.io/github/v/release/Seneca57/google-photos-takeout-organizer?label=Download&style=flat-square&color=1D4ED8)](https://github.com/Seneca57/google-photos-takeout-organizer/releases/latest)
 
-A standalone, bright, color-coded Windows desktop application (Python + PySide6 + bundled ExifTool) that parses **Google Photos Takeout** exports, embeds `.json` sidecar metadata directly into copies of your photos and videos, and organizes them into a customizable folder and filename hierarchy — **strictly read-only on your original Takeout files**.
+A standalone, bright, color-coded Windows desktop application (Python + PySide6 + bundled ExifTool) that parses **Google Photos Takeout** exports, embeds `.json` sidecar metadata directly into copies of your photos and videos, and organizes them into a customizable folder and filename hierarchy — **strictly read-only on your original Takeout files** (e.g.: MyPhotos\2008\02\DAD-2008-02-001.JPG, where MYPHOTOS can be any direction to place that \YEAR\MONTH hierarchy into, and DAD is any text you want in front of data and numbering info.
+
+I created this because my Google space was running out and I want all my photos organized on a local drive (backed up) where I've tagged people, events and location using Photoshop Elements.  It supports a **custom naming convention** for the destination files with **auto-numbering**.  The one page manual has a screenshot and callouts to make you an expert in 2 minutes!
 
 ---
 
