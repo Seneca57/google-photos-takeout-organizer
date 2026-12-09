@@ -1,0 +1,35 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# PyInstaller build intermediates (keep spec file and final deliverables)
+build/
+dist/*
+!dist/TakeoutPhotosOrganizer.exe
+!dist/TakeoutPhotosOrganizer_Manual.pdf
+
+# Downloaded ExifTool runtime (auto-fetched by scripts/fetch_exiftool.py)
+vendor/exiftool/
+
+# Logs, local temp, and OS/IDE clutter
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp

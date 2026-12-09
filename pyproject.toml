@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "takeout-photos-organizer"
+version = "1.0.0"
+description = "Standalone Windows desktop app to parse Google Photos Takeout exports, embed JSON sidecar metadata, and organize media files cleanly."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6-Essentials>=6.7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/Seneca57/google-photos-takeout-organizer"
+Repository = "https://github.com/Seneca57/google-photos-takeout-organizer"
+Releases = "https://github.com/Seneca57/google-photos-takeout-organizer/releases"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "Pillow>=10.0.0",
+    "pyinstaller>=6.6.0",
+]
+
+[project.scripts]
+takeout-organizer = "takeout_organizer.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/takeout_organizer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
